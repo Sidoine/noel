@@ -1,8 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { CopyLinkButton } from "@/components/CopyLinkButton";
 import { buttonPrimary, labelClass } from "@/components/ui";
+
+const subscribeToLocation = () => () => {};
+const getLocationOrigin = () => window.location.origin;
+const getServerOrigin = () => "";
 
 export function ShareBox({
   token,
@@ -13,11 +17,11 @@ export function ShareBox({
   familyName: string;
   compact?: boolean;
 }) {
-  const [origin, setOrigin] = useState("");
-
-  useEffect(() => {
-    setOrigin(window.location.origin);
-  }, []);
+  const origin = useSyncExternalStore(
+    subscribeToLocation,
+    getLocationOrigin,
+    getServerOrigin,
+  );
 
   const url = origin ? `${origin}/f/${token}` : `/f/${token}`;
   const message = encodeURIComponent(

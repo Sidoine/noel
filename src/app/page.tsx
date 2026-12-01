@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Brand } from "@/components/Brand";
 import { CreateFamilyForm, OpenLinkForm } from "@/components/LandingForms";
 import { buttonPrimary, cardClass } from "@/components/ui";
@@ -291,12 +292,12 @@ export default function HomePage() {
               Fait avec soin pour les listes de Noël · Les données restent dans
               votre cercle familial.
             </p>
-            <a
+            <Link
               href="/f/martin2026"
               className="text-xs font-semibold text-forest underline decoration-forest/25 underline-offset-4 transition hover:decoration-forest"
             >
               Visiter un cercle d’exemple →
-            </a>
+            </Link>
           </div>
         </div>
       </footer>
