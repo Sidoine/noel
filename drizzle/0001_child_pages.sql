@@ -1,0 +1,2 @@
+ALTER TABLE "members" ADD COLUMN "managed_by_id" uuid;--> statement-breakpoint
+ALTER TABLE "members" ADD CONSTRAINT "members_managed_by_id_members_id_fk" FOREIGN KEY ("managed_by_id") REFERENCES "public"."members"("id") ON DELETE set null ON UPDATE no action;
