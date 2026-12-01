@@ -6,6 +6,7 @@ import {
 } from "@/lib/actions";
 import type { IdeaView } from "@/lib/data";
 import { hostOf, plural } from "@/lib/format";
+import { EditIdeaForm } from "@/components/EditIdeaForm";
 import { buttonTerra, inputClass } from "@/components/ui";
 
 export function IdeaList({
@@ -62,6 +63,7 @@ export function IdeaList({
         {ideas.map((idea, index) => {
           const reservedByViewer = idea.purchasedByViewer;
           const reservedByOther = Boolean(idea.reservedByName) && !reservedByViewer;
+          const canEditIdea = canManage || idea.addedByViewer;
           const host = hostOf(idea.url);
 
           return (
@@ -134,7 +136,7 @@ export function IdeaList({
                   </div>
                 </div>
 
-                {canManage || idea.addedByViewer ? (
+                {canEditIdea ? (
                   <form action={deleteIdeaAction} className="shrink-0">
                     <input type="hidden" name="ideaId" value={idea.id} />
                     <button
@@ -158,6 +160,8 @@ export function IdeaList({
                   </form>
                 ) : null}
               </div>
+
+              {canEditIdea ? <EditIdeaForm idea={idea} /> : null}
 
               {!isOwner ? (
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-3">

@@ -318,6 +318,54 @@ export async function addIdeaAction(
   return success();
 }
 
+export async function editIdeaAction(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const session = await requireSession();
+  const ideaId = formData.get("ideaId");
+  if (!isUuid(ideaId)) return fail("Cette idée n'existe pas.");
+
+  const rows = await db
+    .select()
+    .from(giftIdeas)
+    .where(
+      and(eq(giftIdeas.id, ideaId), eq(giftIdeas.familyId, session.family.id)),
+    )
+    .limit(1);
+  const idea = rows[0];
+  if (!idea) return fail("Cette idée n'existe pas.");
+
+  const canManage = await canEditMemberPage(session.member.id, idea.ownerId);
+  const isAdder = idea.addedById === session.member.id;
+  if (!(await canViewIdea(idea, session.member.id)) || (!canManage && !isAdder)) {
+    return fail("Tu ne peux pas modifier cette idée.");
+  }
+
+  const title = cleanName(formData.get("title"), 140);
+  const rawUrl = String(formData.get("url") ?? "").trim();
+  const note = String(formData.get("note") ?? "").trim().slice(0, 600);
+  const price = cleanName(formData.get("price"), 24);
+
+  if (title.length < 2) return fail("Décris l'idée en quelques mots.");
+
+  const url = normalizeUrl(rawUrl);
+  if (rawUrl && !url) {
+    return fail("Ce lien ne semble pas valide (ex. www.boutique.fr/…).");
+  }
+
+  await db
+    .update(giftIdeas)
+    .set({ title, url, note: note || null, price: price || null })
+    .where(
+      and(eq(giftIdeas.id, idea.id), eq(giftIdeas.familyId, session.family.id)),
+    );
+
+  revalidatePath(`/f/${session.family.token}/m/${idea.ownerId}`);
+  revalidatePath(`/f/${session.family.token}`);
+  return success();
+}
+
 export async function deleteIdeaAction(formData: FormData): Promise<void> {
   const session = await requireSession();
   const ideaId = formData.get("ideaId");
