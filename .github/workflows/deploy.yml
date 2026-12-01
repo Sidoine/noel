@@ -1,0 +1,58 @@
+name: Deploy to Dokku
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dokku-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      DOKKU_HOST: ${{ vars.DOKKU_HOST }}
+      DOKKU_KNOWN_HOSTS: ${{ vars.DOKKU_KNOWN_HOSTS }}
+    steps:
+      - name: Check out full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check code
+        run: |
+          npm run lint
+          npm run typecheck
+
+      - name: Configure SSH
+        env:
+          DOKKU_SSH_PRIVATE_KEY: ${{ secrets.DOKKU_SSH_PRIVATE_KEY }}
+        run: |
+          test -n "$DOKKU_HOST" || { echo "Missing repository variable DOKKU_HOST"; exit 1; }
+          test -n "$DOKKU_KNOWN_HOSTS" || { echo "Missing repository variable DOKKU_KNOWN_HOSTS"; exit 1; }
+          test -n "$DOKKU_SSH_PRIVATE_KEY" || { echo "Missing secret DOKKU_SSH_PRIVATE_KEY"; exit 1; }
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DOKKU_SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$DOKKU_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Deploy to Dokku
+        run: |
+          git remote add dokku "dokku@${DOKKU_HOST}:noel"
+          git push dokku HEAD:master

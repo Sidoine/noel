@@ -53,6 +53,11 @@ export async function prepareDatabase() {
     throw new Error("DATABASE_URL is required");
   }
 
-  await ensureDatabaseExists(databaseUrl);
+  // Production databases are provisioned by the host (for example Dokku).
+  // The runtime database user should only need schema privileges to migrate.
+  if (process.env.NODE_ENV !== "production") {
+    await ensureDatabaseExists(databaseUrl);
+  }
+
   await migrate(db, { migrationsFolder: path.join(process.cwd(), "drizzle") });
 }
