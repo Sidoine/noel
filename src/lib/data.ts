@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import {
@@ -44,26 +44,24 @@ type IdeaVisibility = {
 };
 
 /**
- * Ideas added by someone else are hidden from the owner of the page, and from
- * the parents who manage it (they act as the owner). Others see them, unless
- * the adder chose to keep them for themselves.
+ * Shared ideas stay hidden from the page owner but remain visible to their
+ * parent. An idea marked for the adder only is visible only to its author.
  */
 export function isIdeaVisibleTo(
   idea: IdeaVisibility,
   viewerId: string,
-  viewerActsAsOwner: boolean,
 ): boolean {
   if (!idea.addedById) return true;
-  if (viewerActsAsOwner) return false;
-  return idea.addedById === viewerId || !idea.addedOnlyForAdder;
+  if (idea.addedById === viewerId) return true;
+  if (idea.addedOnlyForAdder) return false;
+  return idea.ownerId !== viewerId;
 }
 
 export async function canViewIdea(
   idea: IdeaVisibility,
   viewerId: string,
 ): Promise<boolean> {
-  const actsAsOwner = await canEditMemberPage(viewerId, idea.ownerId);
-  return isIdeaVisibleTo(idea, viewerId, actsAsOwner);
+  return isIdeaVisibleTo(idea, viewerId);
 }
 
 export type MemberCard = {
@@ -76,7 +74,21 @@ export type MemberCard = {
   reservedCount: number;
 };
 
-export async function getMemberCards(familyId: string): Promise<MemberCard[]> {
+export async function getMemberCards(
+  familyId: string,
+  viewerId?: string,
+): Promise<MemberCard[]> {
+  const visibleIdea = viewerId
+    ? or(
+        isNull(giftIdeas.addedById),
+        eq(giftIdeas.addedById, viewerId),
+        and(
+          ne(members.id, viewerId),
+          eq(giftIdeas.addedOnlyForAdder, false),
+        ),
+      )
+    : isNull(giftIdeas.addedById);
+
   return db
     .select({
       id: members.id,
@@ -84,9 +96,9 @@ export async function getMemberCards(familyId: string): Promise<MemberCard[]> {
       isOrganizer: members.isOrganizer,
       managedById: members.managedById,
       hasAvatar: sql<boolean>`${members.avatarData} is not null`,
-      // Secret ideas stay out of the cards: they would show up on the owner's card.
-      ideaCount: sql<number>`count(${giftIdeas.id})::int`,
-      reservedCount: sql<number>`count(${giftIdeas.purchasedById})::int`,
+      // Counts follow the viewer's visibility, including for a child's parent.
+      ideaCount: sql<number>`count(${giftIdeas.id}) filter (where ${visibleIdea})::int`,
+      reservedCount: sql<number>`count(${giftIdeas.purchasedById}) filter (where ${visibleIdea})::int`,
     })
     .from(members)
     .leftJoin(
@@ -195,8 +207,7 @@ export async function getMemberDetail(
   if (!member) return null;
 
   const isOwner = member.id === viewerId;
-  // The owner and their parent act as the owner: secret ideas stay hidden from them.
-  const actsAsOwner = isOwner || member.managedById === viewerId;
+  // The owner cannot see ideas added for them; their parent can see shared ideas.
   // Only the owner of the page never sees who reserves what.
   const hidesReservations = isOwner;
 
@@ -227,7 +238,6 @@ export async function getMemberDetail(
     isIdeaVisibleTo(
       { ownerId: memberId, addedById: row.addedById, addedOnlyForAdder: row.addedOnlyForAdder },
       viewerId,
-      actsAsOwner,
     ),
   );
 

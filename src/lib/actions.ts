@@ -384,7 +384,9 @@ export async function deleteIdeaAction(formData: FormData): Promise<void> {
   const canManage = await canEditMemberPage(session.member.id, idea.ownerId);
   // The member who added a secret idea can always take it back.
   const isAdder = idea.addedById === session.member.id;
-  if (!canManage && !isAdder) return;
+  if (!(await canViewIdea(idea, session.member.id)) || (!canManage && !isAdder)) {
+    return;
+  }
 
   await db.delete(giftIdeas).where(eq(giftIdeas.id, idea.id));
 

@@ -26,7 +26,7 @@ export default async function FamilyPage({ params }: PageProps) {
   if (!family) notFound();
 
   const session = await getSessionForFamily(family.id);
-  const members = await getMemberCards(family.id);
+  const members = await getMemberCards(family.id, session?.member.id);
 
   if (!session) {
     return (
