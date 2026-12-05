@@ -101,10 +101,7 @@ export async function getMemberCards(
       reservedCount: sql<number>`count(${giftIdeas.purchasedById}) filter (where ${visibleIdea})::int`,
     })
     .from(members)
-    .leftJoin(
-      giftIdeas,
-      and(eq(giftIdeas.ownerId, members.id), isNull(giftIdeas.addedById)),
-    )
+    .leftJoin(giftIdeas, eq(giftIdeas.ownerId, members.id))
     .where(eq(members.familyId, familyId))
     .groupBy(members.id)
     .orderBy(desc(members.isOrganizer), asc(members.createdAt));
