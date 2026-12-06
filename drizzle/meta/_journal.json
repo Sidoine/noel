@@ -22,6 +22,13 @@
       "when": 1796119358063,
       "tag": "0002_secret_ideas_bought_notes",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796589112669,
+      "tag": "0003_managed_relations_page_visits",
+      "breakpoints": true
     }
   ]
 }
