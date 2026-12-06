@@ -74,6 +74,7 @@ export type MemberCard = {
   hasAvatar: boolean;
   ideaCount: number;
   reservedCount: number;
+  viewerReservedCount: number;
   unreadMessages: number;
   unreadSuggestions: number;
 };
@@ -104,6 +105,9 @@ export async function getMemberCards(
       // Counts follow the viewer's visibility, including for a child's parent.
       ideaCount: sql<number>`count(${giftIdeas.id}) filter (where ${visibleIdea})::int`,
       reservedCount: sql<number>`count(${giftIdeas.purchasedById}) filter (where ${visibleIdea})::int`,
+      viewerReservedCount: viewerId
+        ? sql<number>`count(${giftIdeas.purchasedById}) filter (where ${visibleIdea} and ${giftIdeas.purchasedById} = ${viewerId})::int`
+        : sql<number>`0::int`,
     })
     .from(members)
     .leftJoin(giftIdeas, eq(giftIdeas.ownerId, members.id))

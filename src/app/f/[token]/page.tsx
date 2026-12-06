@@ -183,6 +183,26 @@ export default async function FamilyPage({ params }: PageProps) {
                         size="lg"
                       />
                       <div className="flex flex-col items-end gap-1">
+                        {member.viewerReservedCount > 0 ? (
+                          <span
+                            title="Tu as réservé une idée pour cette personne"
+                            aria-label="Tu as réservé une idée pour cette personne"
+                            className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-sage text-forest"
+                          >
+                            <svg
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="3"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              className="h-3.5 w-3.5"
+                              aria-hidden="true"
+                            >
+                              <path d="m5 12 4 4L19 6" />
+                            </svg>
+                          </span>
+                        ) : null}
                         {isViewer ? (
                           <span className="rounded-full bg-forest px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-cream">
                             Toi
