@@ -7,6 +7,7 @@ import { FamilyHeader } from "@/components/FamilyHeader";
 import { IdeaList } from "@/components/IdeaList";
 import { MessageComposer } from "@/components/MessageComposer";
 import { MessageList } from "@/components/MessageList";
+import { VisitTracker } from "@/components/VisitTracker";
 import { cardClass } from "@/components/ui";
 import { getFamilyByToken, getMemberDetail } from "@/lib/data";
 import { plural } from "@/lib/format";
@@ -36,7 +37,7 @@ export default async function MemberPage({ params }: PageProps) {
   if (!detail) notFound();
 
   const isOwner = detail.member.id === session.member.id;
-  // A parent manages a child's page and sees it the way the owner does.
+  // The member who manages this page sees it the way the owner does.
   const managesChild = detail.member.managedById === session.member.id;
   const canEdit = isOwner || managesChild;
   const firstName = detail.member.name.split(" ")[0];
@@ -56,6 +57,7 @@ export default async function MemberPage({ params }: PageProps) {
         />
 
         <main className="mx-auto max-w-6xl px-4 pt-5 sm:px-5">
+          {!isOwner && !managesChild ? <VisitTracker memberId={detail.member.id} /> : null}
           <Link
             href={`/f/${family.token}`}
             className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink/45 transition hover:text-forest"
@@ -126,7 +128,7 @@ export default async function MemberPage({ params }: PageProps) {
                   {canEdit
                     ? isOwner
                       ? "Dépose ici tout ce qui te ferait plaisir. La famille peut réserver chaque idée, mais ces réservations restent invisibles pour toi : la surprise est sauve."
-                      : `Tu gères les idées de ${firstName}. Tu peux ajouter des idées, suivre la discussion et réserver comme les autres. ${firstName} ne verra jamais ces réservations.`
+                        : `Tu gères les idées de ${firstName}. Tu peux ajouter des idées, suivre la discussion et réserver comme les autres. ${firstName} ne verra jamais ces réservations.`
                     : `Voici les envies de ${firstName}. Marque ce que tu offres pour éviter les doublons — ${firstName} ne verra jamais ces réservations. Tu peux aussi glisser une idée secrète que ${firstName} ne verra pas.`}
                 </p>
               </div>

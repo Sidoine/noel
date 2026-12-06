@@ -6,7 +6,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { families, giftIdeaNotes, giftIdeas, members, messages } from "@/db/schema";
+import { families, giftIdeaNotes, giftIdeas, members, messages, memberPageVisits } from "@/db/schema";
 import { canEditMemberPage, canViewIdea, getFamilyByToken } from "@/lib/data";
 import { normalizeUrl } from "@/lib/format";
 import { getSession, SESSION_COOKIE } from "@/lib/session";
@@ -185,10 +185,12 @@ export async function createChildAction(
   const session = await requireSession();
   const familyToken = String(formData.get("familyToken") ?? "");
   const name = cleanName(formData.get("name"), 40);
+  const relation = cleanName(formData.get("relation"), 40);
   const avatar = parseAvatar(formData.get("avatar"));
 
   if (session.family.token !== familyToken) return fail("Session expirée.");
-  if (name.length < 2) return fail("Indique le prénom de l'enfant (2 lettres minimum).");
+  if (name.length < 2) return fail("Indique le prénom (2 lettres minimum).");
+  if (!relation) return fail("Indique son lien avec toi.");
   if (avatar.error) return fail(avatar.error);
 
   const existing = await db
@@ -207,10 +209,21 @@ export async function createChildAction(
     sessionToken: randomBytes(32).toString("hex"),
     avatarData: avatar.value,
     managedById: session.member.id,
+    managedRelation: relation,
   });
 
   revalidatePath(`/f/${familyToken}`);
   return success();
+}
+
+export async function markMemberPageVisitedAction(memberId: string): Promise<void> {
+  const session = await requireSession();
+  if (!isUuid(memberId) || memberId === session.member.id) return;
+  const [target] = await db.select({ id: members.id }).from(members)
+    .where(and(eq(members.id, memberId), eq(members.familyId, session.family.id))).limit(1);
+  if (!target) return;
+  await db.insert(memberPageVisits).values({ viewerId: session.member.id, memberId })
+    .onConflictDoUpdate({ target: [memberPageVisits.viewerId, memberPageVisits.memberId], set: { visitedAt: new Date() } });
 }
 
 export async function leaveFamilyAction(formData: FormData): Promise<void> {

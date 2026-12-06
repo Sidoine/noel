@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, ne, or, sql, isNotNull } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import {
@@ -7,6 +7,7 @@ import {
   giftIdeas,
   members,
   messages,
+  memberPageVisits,
   type Family,
 } from "@/db/schema";
 
@@ -69,9 +70,12 @@ export type MemberCard = {
   name: string;
   isOrganizer: boolean;
   managedById: string | null;
+  managedRelation: string | null;
   hasAvatar: boolean;
   ideaCount: number;
   reservedCount: number;
+  unreadMessages: number;
+  unreadSuggestions: number;
 };
 
 export async function getMemberCards(
@@ -89,12 +93,13 @@ export async function getMemberCards(
       )
     : isNull(giftIdeas.addedById);
 
-  return db
+  const cards = await db
     .select({
       id: members.id,
       name: members.name,
       isOrganizer: members.isOrganizer,
       managedById: members.managedById,
+      managedRelation: members.managedRelation,
       hasAvatar: sql<boolean>`${members.avatarData} is not null`,
       // Counts follow the viewer's visibility, including for a child's parent.
       ideaCount: sql<number>`count(${giftIdeas.id}) filter (where ${visibleIdea})::int`,
@@ -105,6 +110,18 @@ export async function getMemberCards(
     .where(eq(members.familyId, familyId))
     .groupBy(members.id)
     .orderBy(desc(members.isOrganizer), asc(members.createdAt));
+  if (!viewerId) return cards.map((card) => ({ ...card, unreadMessages: 0, unreadSuggestions: 0 }));
+  return Promise.all(cards.map(async (card) => {
+    if (card.id === viewerId || card.managedById === viewerId) return { ...card, unreadMessages: 0, unreadSuggestions: 0 };
+    const [visit] = await db.select({ visitedAt: memberPageVisits.visitedAt }).from(memberPageVisits)
+      .where(and(eq(memberPageVisits.viewerId, viewerId), eq(memberPageVisits.memberId, card.id))).limit(1);
+    const since = visit?.visitedAt ?? new Date(0);
+    const [messageCount] = await db.select({ count: sql<number>`count(*)::int` }).from(messages)
+      .where(and(eq(messages.aboutMemberId, card.id), sql`${messages.createdAt} > ${since}`, ne(messages.authorId, viewerId)));
+    const [ideaCount] = await db.select({ count: sql<number>`count(*)::int` }).from(giftIdeas)
+      .where(and(eq(giftIdeas.ownerId, card.id), sql`${giftIdeas.createdAt} > ${since}`, isNotNull(giftIdeas.addedById), ne(giftIdeas.addedById, viewerId), eq(giftIdeas.addedOnlyForAdder, false)));
+    return { ...card, unreadMessages: messageCount.count, unreadSuggestions: ideaCount.count };
+  }));
 }
 
 export type PurchaseView = {

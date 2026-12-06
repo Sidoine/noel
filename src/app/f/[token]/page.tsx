@@ -189,7 +189,7 @@ export default async function FamilyPage({ params }: PageProps) {
                         ) : null}
                         {isManaged ? (
                           <span className="rounded-full bg-gold/25 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-forest-dark">
-                            Enfant
+                            {member.managedRelation ?? "Proche"}
                           </span>
                         ) : null}
                         {member.isOrganizer ? (
@@ -216,6 +216,12 @@ export default async function FamilyPage({ params }: PageProps) {
                           ? "Aucune idée pour l’instant"
                           : "Pas encore d’idée"}
                     </p>
+                    {member.unreadMessages + member.unreadSuggestions > 0 ? (
+                      <p className="mt-2 flex flex-wrap gap-2 text-[10px] font-semibold text-terra">
+                        {member.unreadMessages > 0 ? <span>{member.unreadMessages} message{member.unreadMessages > 1 ? "s" : ""} non lu{member.unreadMessages > 1 ? "s" : ""}</span> : null}
+                        {member.unreadSuggestions > 0 ? <span>{member.unreadSuggestions} suggestion{member.unreadSuggestions > 1 ? "s" : ""} non lue{member.unreadSuggestions > 1 ? "s" : ""}</span> : null}
+                      </p>
+                    ) : null}
 
                     <span className="mt-4 flex items-center justify-between border-t border-line/60 pt-3 text-[11px] font-semibold text-forest">
                       {isViewer

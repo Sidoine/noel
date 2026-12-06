@@ -21,10 +21,10 @@ export function AddChildForm({ familyToken }: { familyToken: string }) {
   return (
     <section className="rounded-3xl border border-forest/15 bg-sage/35 p-5">
       <h2 className="font-display text-lg font-semibold text-forest-dark">
-        Ajouter une page pour un enfant
+        Ajouter une page pour un proche
       </h2>
       <p className="mt-0.5 text-[11px] text-ink/50">
-        L’enfant n’a pas de connexion : tu gères ses idées à sa place, et tu
+        Cette personne n’a pas de connexion : tu gères ses idées à sa place, et tu
         ne vois pas ce qui a déjà été réservé.
       </p>
 
@@ -32,7 +32,7 @@ export function AddChildForm({ familyToken }: { familyToken: string }) {
         <input type="hidden" name="familyToken" value={familyToken} />
         <div>
           <label className={labelClass} htmlFor="child-name">
-            Prénom de l’enfant
+            Son prénom
           </label>
           <input
             id="child-name"
@@ -42,6 +42,10 @@ export function AddChildForm({ familyToken }: { familyToken: string }) {
             maxLength={40}
             required
           />
+        </div>
+        <div>
+          <label className={labelClass} htmlFor="managed-relation">Votre lien</label>
+          <input id="managed-relation" name="relation" className={inputClass} placeholder="Beau-père, grand-mère…" maxLength={40} required />
         </div>
         <AvatarPicker initialName="?" title="Son portrait" />
         {state.error ? (

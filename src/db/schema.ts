@@ -39,10 +39,22 @@ export const members = pgTable("members", {
     (): AnyPgColumn => members.id,
     { onDelete: "set null" },
   ),
+  managedRelation: text("managed_relation"),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
 });
+
+/** Last time a member opened another member's page, scoped to the viewer. */
+export const memberPageVisits = pgTable(
+  "member_page_visits",
+  {
+    viewerId: uuid("viewer_id").notNull().references(() => members.id, { onDelete: "cascade" }),
+    memberId: uuid("member_id").notNull().references(() => members.id, { onDelete: "cascade" }),
+    visitedAt: timestamp("visited_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.viewerId, table.memberId] })],
+);
 
 /**
  * A gift idea added by a member on their own page.
