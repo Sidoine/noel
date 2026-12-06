@@ -4,6 +4,7 @@ import { AddChildForm } from "@/components/AddChildForm";
 import { Avatar, AvatarStack } from "@/components/Avatar";
 import { Brand } from "@/components/Brand";
 import { FamilyHeader } from "@/components/FamilyHeader";
+import { EditManagedRelationForm } from "@/components/EditManagedRelationForm";
 import { JoinPanel } from "@/components/JoinPanel";
 import { ShareBox } from "@/components/ShareBox";
 import { buttonGhost, cardClass, chipClass } from "@/components/ui";
@@ -165,15 +166,15 @@ export default async function FamilyPage({ params }: PageProps) {
                 const isManaged = managesMember(member);
                 const isOwnPage = isViewer || isManaged;
                 return (
-                  <Link
-                    key={member.id}
-                    href={`/f/${family.token}/m/${member.id}`}
-                    className={`group relative flex flex-col rounded-3xl border p-5 transition hover:-translate-y-0.5 hover:border-forest/35 hover:shadow-[0_18px_40px_-24px_rgba(28,42,35,0.35)] ${
-                      isViewer
-                        ? "border-forest/25 bg-sage/45"
-                        : "border-line/80 bg-paper card-shadow"
-                    }`}
-                  >
+                  <div key={member.id} className="space-y-2">
+                    <Link
+                      href={`/f/${family.token}/m/${member.id}`}
+                      className={`group relative flex flex-col rounded-3xl border p-5 transition hover:-translate-y-0.5 hover:border-forest/35 hover:shadow-[0_18px_40px_-24px_rgba(28,42,35,0.35)] ${
+                        isViewer
+                          ? "border-forest/25 bg-sage/45"
+                          : "border-line/80 bg-paper card-shadow"
+                      }`}
+                    >
                     <div className="flex items-start justify-between gap-3">
                       <Avatar
                         memberId={member.id}
@@ -242,7 +243,15 @@ export default async function FamilyPage({ params }: PageProps) {
                         <path d="M5 12h14M13 6l6 6-6 6" />
                       </svg>
                     </span>
-                  </Link>
+                    </Link>
+                    {isManaged ? (
+                      <EditManagedRelationForm
+                        memberId={member.id}
+                        name={member.name}
+                        relation={member.managedRelation ?? "Proche"}
+                      />
+                    ) : null}
+                  </div>
                 );
               })}
             </div>

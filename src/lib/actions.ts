@@ -216,6 +216,40 @@ export async function createChildAction(
   return success();
 }
 
+export async function updateManagedRelationAction(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const session = await requireSession();
+  const memberId = formData.get("memberId");
+  const relation = cleanName(formData.get("relation"), 40);
+
+  if (!isUuid(memberId)) return fail("Cette page n'existe pas.");
+  if (relation.length < 2) return fail("Précise son lien de parenté.");
+
+  const [managedMember] = await db
+    .select({ id: members.id })
+    .from(members)
+    .where(
+      and(
+        eq(members.id, memberId),
+        eq(members.familyId, session.family.id),
+        eq(members.managedById, session.member.id),
+      ),
+    )
+    .limit(1);
+  if (!managedMember) return fail("Tu ne peux pas modifier ce proche.");
+
+  await db
+    .update(members)
+    .set({ managedRelation: relation })
+    .where(eq(members.id, managedMember.id));
+
+  revalidatePath(`/f/${session.family.token}`);
+  revalidatePath(`/f/${session.family.token}/m/${managedMember.id}`);
+  return success();
+}
+
 export async function markMemberPageVisitedAction(memberId: string): Promise<void> {
   const session = await requireSession();
   if (!isUuid(memberId) || memberId === session.member.id) return;
