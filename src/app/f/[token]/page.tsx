@@ -4,7 +4,6 @@ import { AddChildForm } from "@/components/AddChildForm";
 import { Avatar, AvatarStack } from "@/components/Avatar";
 import { Brand } from "@/components/Brand";
 import { FamilyHeader } from "@/components/FamilyHeader";
-import { EditManagedRelationForm } from "@/components/EditManagedRelationForm";
 import { JoinPanel } from "@/components/JoinPanel";
 import { ShareBox } from "@/components/ShareBox";
 import { buttonGhost, cardClass, chipClass } from "@/components/ui";
@@ -264,13 +263,6 @@ export default async function FamilyPage({ params }: PageProps) {
                       </svg>
                     </span>
                     </Link>
-                    {isManaged ? (
-                      <EditManagedRelationForm
-                        memberId={member.id}
-                        name={member.name}
-                        relation={member.managedRelation ?? "Proche"}
-                      />
-                    ) : null}
                   </div>
                 );
               })}

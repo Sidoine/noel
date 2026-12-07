@@ -21,14 +21,17 @@ export function EditManagedRelationForm({
   );
 
   return (
-    <details className="group rounded-2xl border border-line/70 bg-paper/80 px-3 py-2">
-      <summary className="cursor-pointer list-none text-[11px] font-semibold text-forest underline decoration-forest/25 underline-offset-4 [&::-webkit-details-marker]:hidden">
-        Modifier le lien de parenté
+    <details className="group relative">
+      <summary title="Cliquer pour modifier le lien de parenté" className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-full bg-gold/25 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-forest-dark transition hover:bg-gold/40 [&::-webkit-details-marker]:hidden">
+        {relation || "Ajouter le lien"}
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-3 w-3 opacity-60" aria-hidden="true">
+          <path d="m14 5 5 5M4 20l4.2-.8L19 8.4 15.6 5 4.8 15.8 4 20Z" />
+        </svg>
       </summary>
-      <form action={formAction} className="mt-3 space-y-2">
+      <form action={formAction} className="absolute left-0 top-full z-30 mt-2 w-64 space-y-2 rounded-2xl border border-line bg-paper p-3 card-shadow">
         <input type="hidden" name="memberId" value={memberId} />
         <label className={labelClass} htmlFor={`relation-${memberId}`}>
-          Lien avec {name}
+          Lien de parenté avec {name}
         </label>
         <input
           id={`relation-${memberId}`}

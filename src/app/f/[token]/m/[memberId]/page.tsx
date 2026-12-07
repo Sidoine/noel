@@ -3,6 +3,8 @@ import { notFound, redirect } from "next/navigation";
 import { AddIdeaForm } from "@/components/AddIdeaForm";
 import { Avatar } from "@/components/Avatar";
 import { AvatarUploader } from "@/components/AvatarUploader";
+import { EditableManagedName } from "@/components/EditableManagedName";
+import { EditManagedRelationForm } from "@/components/EditManagedRelationForm";
 import { FamilyHeader } from "@/components/FamilyHeader";
 import { IdeaList } from "@/components/IdeaList";
 import { MessageComposer } from "@/components/MessageComposer";
@@ -117,13 +119,28 @@ export default async function MemberPage({ params }: PageProps) {
                       Organisateur
                     </span>
                   ) : null}
+                  {detail.member.managedById ? (
+                    managesChild ? (
+                      <EditManagedRelationForm
+                        memberId={detail.member.id}
+                        name={detail.member.name}
+                        relation={detail.member.managedRelation ?? ""}
+                      />
+                    ) : (
+                      <span className="inline-flex rounded-full bg-gold/25 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-forest-dark">
+                        {detail.member.managedRelation || "Lien à préciser"}
+                      </span>
+                    )
+                  ) : null}
                   <span className="text-[11px] text-ink/40">
                     {plural(detail.ideas.length, "idée", "idées")}
                   </span>
                 </div>
-                <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-forest-dark sm:text-4xl">
-                  {detail.member.name}
-                </h1>
+                <EditableManagedName
+                  memberId={detail.member.id}
+                  name={detail.member.name}
+                  canEdit={managesChild}
+                />
                 <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-ink/55">
                   {canEdit
                     ? isOwner

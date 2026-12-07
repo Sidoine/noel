@@ -4,7 +4,7 @@ import { randomBytes } from "crypto";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { families, giftIdeaNotes, giftIdeas, members, messages, memberPageVisits } from "@/db/schema";
 import { canEditMemberPage, canViewIdea, getFamilyByToken } from "@/lib/data";
@@ -243,6 +243,55 @@ export async function updateManagedRelationAction(
   await db
     .update(members)
     .set({ managedRelation: relation })
+    .where(eq(members.id, managedMember.id));
+
+  revalidatePath(`/f/${session.family.token}`);
+  revalidatePath(`/f/${session.family.token}/m/${managedMember.id}`);
+  return success();
+}
+
+export async function updateManagedMemberNameAction(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const session = await requireSession();
+  const memberId = formData.get("memberId");
+  const name = cleanName(formData.get("name"), 40);
+
+  if (!isUuid(memberId)) return fail("Cette page n'existe pas.");
+  if (name.length < 2) return fail("Le prénom doit faire au moins 2 lettres.");
+
+  const [managedMember] = await db
+    .select({ id: members.id })
+    .from(members)
+    .where(
+      and(
+        eq(members.id, memberId),
+        eq(members.familyId, session.family.id),
+        eq(members.managedById, session.member.id),
+      ),
+    )
+    .limit(1);
+  if (!managedMember) return fail("Tu ne peux pas modifier ce proche.");
+
+  const duplicate = await db
+    .select({ id: members.id })
+    .from(members)
+    .where(
+      and(
+        eq(members.familyId, session.family.id),
+        eq(members.name, name),
+        ne(members.id, managedMember.id),
+      ),
+    )
+    .limit(1);
+  if (duplicate.length > 0) {
+    return fail("Quelqu'un porte déjà ce prénom dans le cercle.");
+  }
+
+  await db
+    .update(members)
+    .set({ name })
     .where(eq(members.id, managedMember.id));
 
   revalidatePath(`/f/${session.family.token}`);

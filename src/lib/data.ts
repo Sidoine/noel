@@ -194,6 +194,7 @@ export type MemberDetail = {
     name: string;
     isOrganizer: boolean;
     managedById: string | null;
+    managedRelation: string | null;
     hasAvatar: boolean;
     createdAt: Date;
   };
@@ -214,6 +215,7 @@ export async function getMemberDetail(
       name: members.name,
       isOrganizer: members.isOrganizer,
       managedById: members.managedById,
+      managedRelation: members.managedRelation,
       hasAvatar: sql<boolean>`${members.avatarData} is not null`,
       createdAt: members.createdAt,
     })
