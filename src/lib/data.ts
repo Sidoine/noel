@@ -135,6 +135,7 @@ export type PurchaseView = {
   memberId: string;
   memberName: string;
   memberHasAvatar: boolean;
+  bought: boolean;
 };
 
 export async function getPurchasesByViewer(
@@ -149,6 +150,7 @@ export async function getPurchasesByViewer(
       memberId: members.id,
       memberName: members.name,
       memberHasAvatar: sql<boolean>`${members.avatarData} is not null`,
+      bought: sql<boolean>`${giftIdeas.boughtAt} is not null`,
     })
     .from(giftIdeas)
     .innerJoin(members, eq(giftIdeas.ownerId, members.id))

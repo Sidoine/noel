@@ -299,12 +299,12 @@ export default async function FamilyPage({ params }: PageProps) {
                   {plural(purchases.length, "cadeau", "cadeaux")}
                 </span>
               </div>
-              <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+              <ul className="mt-4 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
                 {purchases.map((purchase) => (
-                  <li key={purchase.id}>
+                  <li key={purchase.id} className="min-w-0">
                     <Link
                       href={`/f/${family.token}/m/${purchase.memberId}`}
-                      className="flex items-center gap-3 rounded-2xl border border-line/80 bg-paper px-4 py-3 transition hover:border-forest/30"
+                      className="flex min-w-0 items-center gap-3 overflow-hidden rounded-2xl border border-line/80 bg-paper px-3 py-3 transition hover:border-forest/30 sm:px-4"
                     >
                       <Avatar
                         memberId={purchase.memberId}
@@ -316,13 +316,13 @@ export default async function FamilyPage({ params }: PageProps) {
                         <span className="block truncate text-sm font-semibold text-ink">
                           {purchase.title}
                         </span>
-                        <span className="text-[11px] text-ink/45">
+                        <span className="block truncate text-[11px] text-ink/45">
                           pour {purchase.memberName}
                           {hostOf(purchase.url) ? ` · ${hostOf(purchase.url)}` : ""}
                         </span>
                       </span>
-                      <span className="inline-flex h-7 items-center rounded-full bg-sage px-2.5 text-[10px] font-bold uppercase tracking-[0.08em] text-forest">
-                        réservé
+                      <span className={`inline-flex h-7 shrink-0 items-center rounded-full px-2.5 text-[10px] font-bold uppercase tracking-[0.08em] ${purchase.bought ? "bg-forest text-cream" : "bg-sage text-forest"}`}>
+                        {purchase.bought ? "acheté" : "réservé"}
                       </span>
                     </Link>
                   </li>
